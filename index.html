@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0, viewport-fit=cover">
+<title>Hide & Seek City</title>
+<link rel="preload" as="image" href="index.png" fetchpriority="high">
+<style>
+/* Loading page of the web build. Colours match the menu (scripts/main.gd). */
+html, body, #canvas { margin: 0; padding: 0; border: 0; }
+body { background: #8fd3ff; overflow: hidden; touch-action: none; }
+#canvas { display: block; }
+#canvas:focus { outline: none; }
+#status {
+	position: fixed; inset: 0; z-index: 1;
+	display: flex; flex-direction: column; align-items: center; justify-content: center;
+	gap: min(3.2vh, 22px); padding: 16px; box-sizing: border-box; overflow: hidden;
+	background: linear-gradient(#6cc4ff, #b9e6ff 62%, #fff0c9);
+	color: #33284a; text-align: center; font-weight: 700;
+	font-family: ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", "Nunito", "Baloo 2", system-ui, sans-serif;
+}
+#status > * { flex-shrink: 0; }
+#town { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 34vh; z-index: -1; }
+#status-splash { width: min(78vw, 118vh, 600px); height: auto; aspect-ratio: 941 / 399; animation: bob 2.6s ease-in-out infinite; }
+#tagline { font-size: clamp(15px, 2.6vmin + 6px, 24px); }
+#bar {
+	width: min(70vw, 420px); height: 26px; box-sizing: border-box; overflow: hidden;
+	background: #fff6e3; border: 4px solid #33284a; border-bottom-width: 7px; border-radius: 18px;
+}
+#fill { height: 100%; width: 4%; border-radius: 10px; background: #ffc84d; transition: width .3s; }
+#bar.busy #fill { width: 100%; background: repeating-linear-gradient(-45deg, #ffc84d 0 14px, #ffdb85 14px 28px); background-size: 40px 100%; animation: slide .8s linear infinite; }
+#what { min-height: 1.4em; font-size: clamp(14px, 2vmin + 6px, 19px); }
+#tip { min-height: 2.8em; max-width: 30em; font-size: clamp(13px, 1.8vmin + 6px, 17px); font-weight: 600; opacity: .85; }
+#status-notice {
+	display: none; max-width: 34em; padding: 16px 20px; font-size: 16px; line-height: 1.4;
+	background: #fff6e3; border: 4px solid #33284a; border-bottom-width: 9px; border-radius: 22px;
+}
+#status-notice button {
+	display: block; margin: 12px auto 0; padding: 10px 26px; font: inherit; color: inherit; cursor: pointer;
+	background: #ffc84d; border: 3px solid #33284a; border-bottom-width: 7px; border-radius: 16px;
+}
+#status-notice small { display: block; margin-top: 10px; font-weight: 500; opacity: .7; overflow-wrap: anywhere; }
+@keyframes bob { 50% { transform: translateY(-8px) rotate(-1deg); } }
+@keyframes slide { to { background-position: 40px 0; } }
+@media (max-height: 430px) {   /* phones held sideways */
+	#status { gap: 8px; }
+	#status-splash { width: min(70vw, 105vh); }
+	#tip { min-height: 1.4em; }
+	#town g { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { #status-splash, #bar.busy #fill { animation: none; } }
+</style>
+<link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
+<link rel="apple-touch-icon" href="index.apple-touch-icon.png"/>
+<link rel="manifest" href="index.manifest.json">
+<meta name="description" content="Become the bench. Fear the ghost. Prop-hunt hide and seek in a toy city. Play instantly in your browser.">
+<meta name="theme-color" content="#6cc4ff">
+</head>
+<body>
+<canvas id="canvas">Your browser does not support the canvas tag.</canvas>
+<noscript>Please turn on JavaScript to play.</noscript>
+
+<div id="status">
+	<svg id="town" viewBox="0 0 1200 260" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+		<path fill="#7cc6ee" opacity=".55" d="M0 260V120h90V70h110v60h60V40h100v90h70V90h120v50h60V50h110v70h80V80h120v60h50V60h100v70h130v130z"/>
+		<path fill="#7fdcae" d="M0 260v-46q150-34 300-12t300-6 300 6 300-10v68z"/>
+		<g stroke="#33284a" stroke-width="6" stroke-linejoin="round" stroke-linecap="round">
+			<path fill="#ff9dbd" d="M250 196h120v14H250zM250 172h120v14H250z"/><path fill="none" d="M264 210v24M356 210v24"/>
+			<path fill="#c3aeff" d="M842 234v-50q0-26 26-26t26 26v50z"/><path fill="none" d="M842 190h52"/>
+		</g>
+	</svg>
+	<img id="status-splash" src="index.png" alt="Hide &amp; Seek City">
+	<div id="tagline">Become the bench. Fear the ghost.</div>
+	<div id="bar" role="progressbar" aria-label="Loading"><div id="fill"></div></div>
+	<div id="what">Loading...</div>
+	<div id="tip"></div>
+	<div id="status-notice" role="alert"></div>
+</div>
+
+<script src="index-ba940eba75.js" onerror="if(!location.search.includes('fresh='))location.replace(location.pathname+(location.search?location.search+'&':'?')+'fresh='+Date.now()+location.hash)"></script>
+<script>
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index-ba940eba75","experimentalVK":false,"fileSizes":{"index-ba940eba75.pck":4588116,"index-ba940eba75.wasm":31395342},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"serviceWorker":"index.service.worker.js"};
+const GODOT_THREADS_ENABLED = false;
+const TIPS = [
+	"Stand still. A bench that walks is a bit suspicious.",
+	"Pick a disguise that fits the street around you.",
+	"Taunt close to the ghost for more points, if you dare.",
+	"Touch the jail to set your friends free.",
+	"Caught? You become a little ghost helper.",
+	"Dress up in the Wardrobe before you play.",
+];
+
+(function () {
+	const $ = (id) => document.getElementById(id);
+	let tip = Math.floor(Math.random() * TIPS.length);
+	const nextTip = () => { $("tip").textContent = TIPS[tip++ % TIPS.length]; };
+	nextTip();
+	const tips = setInterval(nextTip, 5000);
+
+	let started = false, failed = false;
+	function fail(err) {
+		if (started || failed) return;
+		failed = true;
+		console.error(err);
+		clearInterval(tips);
+		for (const id of ["bar", "what", "tip"]) $(id).style.display = "none";
+		const box = $("status-notice");
+		box.textContent = navigator.onLine === false
+			? "You seem to be offline. Connect to the internet and try again."
+			: "Sorry, the game could not start.";
+		const again = document.createElement("button");
+		again.textContent = "Try again";
+		again.onclick = () => location.reload();
+		const why = document.createElement("small");
+		why.textContent = (err && err.message) || String(err || "Unknown error");
+		box.append(again, why);
+		box.style.display = "block";
+	}
+
+	// Godot never reports a failed engine download or start (Engine.init drops the
+	// error), which would leave players on this page forever. Catch it here.
+	addEventListener("unhandledrejection", (e) => {
+		const why = String((e.reason && e.reason.message) || e.reason);
+		if (!/service ?worker/i.test(why)) fail(e.reason);
+	});
+
+	if (typeof Engine === "undefined") return fail(new Error("The game files did not download."));
+	const missing = Engine.getMissingFeatures({ threads: GODOT_THREADS_ENABLED });
+	if (missing.length) return fail(new Error("This browser is missing: " + missing.join(", ")));
+
+	new Engine(GODOT_CONFIG).startGame({
+		onProgress(current, total) {
+			if (started || failed) return;   // a late update, the page is gone
+			const known = current > 0 && total > 0;
+			const ready = known && current >= total;
+			$("bar").classList.toggle("busy", !known || ready);
+			if (known && !ready) {
+				const pct = Math.floor(100 * current / total);
+				$("fill").style.width = Math.max(4, pct) + "%";
+				$("bar").setAttribute("aria-valuenow", pct);
+				$("what").textContent = "Loading... " + pct + "%";
+			} else {
+				$("fill").style.width = "";
+				$("what").textContent = ready ? "Building the city..." : "Loading...";
+			}
+		},
+	}).then(() => {
+		clearInterval(tips);
+		started = true;
+		$("status").remove();
+	}, fail);
+}());
+</script>
+</body>
+</html>
+
